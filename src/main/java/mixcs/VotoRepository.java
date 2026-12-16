@@ -10,6 +10,8 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
 
     List<Voto> findByAlvo(Jogador alvo);
 
+    List<Voto> findByAutor(Jogador autor);
+
     // Conta quantos jogadores distintos já finalizaram seus votos (votaram em 9 pessoas)
     @Query("SELECT COUNT(DISTINCT v.autor) FROM Voto v")
     long countAutoresQueVotaram();

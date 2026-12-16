@@ -1,9 +1,12 @@
 package mixcs;
 
+import org.springframework.stereotype.Service;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+@Service
 public class BalanceadorService {
 
     private DraftState draftAtual;
@@ -76,7 +79,7 @@ public class BalanceadorService {
 
     // --- MODO CAPITÃES (DRAFT) -----
 
-    public DraftState iniciarDraft(List<Jogador> lobby) {
+    public synchronized DraftState iniciarDraft(List<Jogador> lobby) {
         if (lobby.size() != 10) {
             throw new IllegalStateException("É necessário ter exatamente 10 jogadores no lobby para iniciar o Draft!");
         }
@@ -105,7 +108,7 @@ public class BalanceadorService {
         return draftAtual;
     }
 
-    public DraftState pickJogador(String nomeCapitao, String nomeEscolhido) {
+    public synchronized DraftState pickJogador(String nomeCapitao, String nomeEscolhido) {
         if (draftAtual == null || draftAtual.isFinalizado()) {
             throw new IllegalStateException("Nenhum draft em andamento.");
         }
@@ -138,5 +141,9 @@ public class BalanceadorService {
 
     public DraftState getDraftAtual() {
         return draftAtual;
+    }
+
+    public void limparDraft() {
+        this.draftAtual = null;
     }
 }

@@ -18,6 +18,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        registry.addEndpoint("/ws-mix").withSockJS(); // Ponto de conexão WebSocket com fallback SockJS
+        registry.addEndpoint("/ws-mix").setAllowedOriginPatterns("*").withSockJS(); // Ponto de conexão WebSocket com fallback SockJS
     }
 }

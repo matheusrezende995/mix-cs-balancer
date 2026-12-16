@@ -20,7 +20,7 @@ O projeto foi construído seguindo boas práticas de mercado e padrões de arqui
 * **Backend:** Spring Boot 3 (Spring Web, Spring Data JPA, Spring WebSocket)
 * **Comunicação em Tempo Real:** STOMP Protocol, SockJS & WebSockets
 * **Tratamento de Erros & Padrões:** DTOs (Data Transfer Objects), `@RestControllerAdvice` (Global Exception Handler)
-* **Banco de Dados Relacional:** MySQL / MariaDB
+* **Banco de Dados:** H2 embutido (padrão, grátis) — MySQL ou PostgreSQL opcionais via variáveis de ambiente
 * **Gerenciador de Dependências:** Maven
 * **Frontend:** HTML5, CSS3, JavaScript (Vanilla JS, SockJS Client, STOMP Client, Fetch API)
 * **Containerização:** Docker (`Dockerfile` multi-stage)
@@ -59,14 +59,63 @@ O projeto foi construído seguindo boas práticas de mercado e padrões de arqui
 
 ---
 
-## ⚙️ Como Executar o Projeto Localmente
+## ⚙️ Como Executar Localmente
 
-### Pré-requisitos
-* Java 17 instalado
-* Maven instalado
-* MySQL Server rodando localmente
-
-### 1. Clonar o Repositório
+**Com Docker (recomendado):**
 ```bash
-git clone [https://github.com/SEU_USUARIO/mix-cs-balancer.git](https://github.com/SEU_USUARIO/mix-cs-balancer.git)
-cd mix-cs-balancer
+docker compose up --build
+```
+Abra http://localhost:8080 — documentação da API em http://localhost:8080/swagger-ui.html
+
+**Sem Docker** (Java 17 + Maven):
+```bash
+mvn spring-boot:run
+```
+
+**Com MySQL de verdade (opcional):**
+```bash
+docker compose -f docker-compose.yml -f docker-compose.mysql.yml up --build
+```
+
+Por padrão o app usa um banco H2 em memória: não precisa instalar nada, e como o lobby é temporário, perder os dados ao reiniciar não atrapalha.
+Para usar um banco externo, defina `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD`.
+
+---
+
+## 🌐 Deploy Grátis (Render)
+
+1. Suba o projeto para um repositório no GitHub.
+2. No [Render](https://render.com): **New + → Blueprint** → escolha o repositório (ele lê o `render.yaml`).
+   Ou **New + → Web Service** → runtime **Docker** → plano **Free**.
+3. Não precisa configurar variáveis nem banco. Em ~5 min o site estará em `https://mix-cs-balancer.onrender.com` (ou o nome que você escolher).
+
+**Limites do plano grátis:** o serviço "dorme" após 15 min sem acesso e a primeira visita seguinte leva cerca de 1 minuto para acordar.
+Para evitar isso, crie um monitor gratuito (ex.: UptimeRobot) fazendo ping a cada 5 min em `/api/health`.
+Detalhe: o plano grátis tem 750 horas/mês por workspace; mantendo o serviço acordado 24/7 esse limite é atingido em ~31 dias, então prefira o ping só no horário de jogo.
+
+---
+
+## 📡 Endpoints da API
+
+Documentação interativa: `/swagger-ui.html` · JSON OpenAPI: `/api-docs`
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/health` | Health check |
+| GET | `/api/jogadores` | Lista jogadores do lobby |
+| POST | `/api/entrar?nome=` | Entra no lobby (máx. 10) |
+| DELETE | `/api/jogadores/{nome}` | Sai do lobby |
+| POST | `/api/votar?autor=&alvo=&tier=` | Vota no tier (1 a 5) de outro jogador |
+| POST | `/api/finalizar-votos?autor=` | Trava os votos do jogador |
+| GET | `/api/status-votacao` | Quem já votou / falta votar |
+| GET | `/api/votos-concluidos-count` | Quantos já finalizaram |
+| GET | `/api/votos-detalhados` | Matriz autor → alvo → tier |
+| GET | `/api/balancear` | Calcula os 2 times 5v5 mais equilibrados |
+| POST | `/api/draft/iniciar` | Inicia draft de capitães |
+| GET | `/api/draft` | Estado do draft |
+| POST | `/api/draft/pick?capitao=&escolhido=` | Capitão da vez escolhe jogador |
+| POST | `/api/resetar` | Limpa lobby, votos e draft |
+
+WebSocket (STOMP/SockJS): conectar em `/ws-mix` e assinar `/topic/status`.
+
+Erros de regra de negócio retornam `400` com `{"mensagem": "..."}`.

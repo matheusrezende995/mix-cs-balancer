@@ -1,5 +1,7 @@
 package mixcs;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -13,6 +15,8 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api")
+@CrossOrigin(origins = "*")
+@Tag(name = "Mix CS Balancer", description = "Lobby, votação de tiers, balanceamento 5v5 e draft de capitães")
 public class MixController {
 
     @Autowired
@@ -24,7 +28,8 @@ public class MixController {
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
 
-    private final BalanceadorService balanceadorService = new BalanceadorService();
+    @Autowired
+    private BalanceadorService balanceadorService;
 
     @GetMapping("/jogadores")
     public List<Jogador> getJogadores() {
@@ -56,6 +61,10 @@ public class MixController {
     public ResponseEntity<String> votarTier(@RequestParam String autor, @RequestParam String alvo, @RequestParam double tier) {
         if (jogadorRepository.count() < 10) {
             throw new IllegalStateException("A votação só é liberada com 10 jogadores!");
+        }
+
+        if (tier < 1 || tier > 5) {
+            throw new IllegalArgumentException("O tier deve estar entre 1 e 5!");
         }
 
         Optional<Jogador> autorOpt = jogadorRepository.findByNomeIgnoreCase(autor);
@@ -139,22 +148,58 @@ public class MixController {
             throw new IllegalStateException("É necessário ter 10 jogadores no lobby!");
         }
 
-        for (Jogador j : lobby) {
-            List<Voto> votosRecebidos = votoRepository.findByAlvo(j);
-            double media = votosRecebidos.stream()
-                    .mapToDouble(Voto::getTier)
-                    .average()
-                    .orElse(3.0);
-            j.setHabilidadeMedia(media);
-        }
+        calcularMedias(lobby);
 
         List<Time> times = balanceadorService.balancearTimes(lobby);
         notificarAtualizacaoGeral();
         return ResponseEntity.ok(times);
     }
 
+    @DeleteMapping("/jogadores/{nome}")
+    @Operation(summary = "Remove um jogador do lobby (e os votos ligados a ele)")
+    public ResponseEntity<String> sairLobby(@PathVariable String nome) {
+        Jogador j = jogadorRepository.findByNomeIgnoreCase(nome.trim())
+                .orElseThrow(() -> new IllegalArgumentException("Jogador não encontrado!"));
+        votoRepository.deleteAll(votoRepository.findByAlvo(j));
+        votoRepository.deleteAll(votoRepository.findByAutor(j));
+        jogadorRepository.delete(j);
+        notificarAtualizacaoGeral();
+        return ResponseEntity.ok("Jogador " + j.getNome() + " saiu do lobby.");
+    }
+
+    // ===== DRAFT DE CAPITÃES =====
+
+    @PostMapping("/draft/iniciar")
+    @Operation(summary = "Inicia o draft: os 2 jogadores de menor tier viram capitães")
+    public ResponseEntity<DraftState> iniciarDraft() {
+        List<Jogador> lobby = jogadorRepository.findAll();
+        calcularMedias(lobby);
+        DraftState draft = balanceadorService.iniciarDraft(lobby);
+        notificarAtualizacaoGeral();
+        return ResponseEntity.ok(draft);
+    }
+
+    @GetMapping("/draft")
+    @Operation(summary = "Estado atual do draft")
+    public ResponseEntity<DraftState> estadoDraft() {
+        DraftState draft = balanceadorService.getDraftAtual();
+        if (draft == null) {
+            throw new IllegalStateException("Nenhum draft em andamento.");
+        }
+        return ResponseEntity.ok(draft);
+    }
+
+    @PostMapping("/draft/pick")
+    @Operation(summary = "Capitão da vez escolhe um jogador")
+    public ResponseEntity<DraftState> pickDraft(@RequestParam String capitao, @RequestParam String escolhido) {
+        DraftState draft = balanceadorService.pickJogador(capitao, escolhido);
+        notificarAtualizacaoGeral();
+        return ResponseEntity.ok(draft);
+    }
+
     @PostMapping("/resetar")
     public ResponseEntity<String> resetarLobby() {
+        balanceadorService.limparDraft();
         votoRepository.deleteAll();
         jogadorRepository.deleteAll(); // Limpa também os jogadores e reseta o status 'votou'
 
@@ -185,6 +230,16 @@ public class MixController {
         response.put("totalJogadores", todos.size());
 
         return ResponseEntity.ok(response);
+    }
+
+    private void calcularMedias(List<Jogador> lobby) {
+        for (Jogador j : lobby) {
+            double media = votoRepository.findByAlvo(j).stream()
+                    .mapToDouble(Voto::getTier)
+                    .average()
+                    .orElse(3.0);
+            j.setHabilidadeMedia(media);
+        }
     }
 
     private void notificarAtualizacaoGeral() {
