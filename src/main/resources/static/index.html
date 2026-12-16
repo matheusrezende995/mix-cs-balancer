@@ -199,7 +199,17 @@
     verificarSessaoSalva();
     conectarWebSocket();
     carregar();
+    // Garante que o contador/botão do modal nunca fique "travado" se o WebSocket falhar
+    setInterval(atualizarStatus, 4000);
   });
+
+  async function atualizarStatus() {
+    try {
+      const res = await fetch('/api/status-votacao');
+      if (!res.ok) return;
+      atualizarInterfaceComDados(await res.json());
+    } catch (e) { /* ignora falha momentânea de rede */ }
+  }
 
   function verificarSessaoSalva() {
     const nickSalvo = localStorage.getItem('mix_cs2_nick');
@@ -249,6 +259,7 @@
 
     stompClient.connect({}, function (frame) {
       console.log('Conectado ao WebSocket com sucesso!');
+      atualizarStatus();
 
       stompClient.subscribe('/topic/status', function (messageOutput) {
         const dadosStatus = JSON.parse(messageOutput.body);
@@ -325,6 +336,8 @@
       if (usuarioSelecionado) {
         selectUsuario.value = usuarioSelecionado;
       }
+
+      atualizarStatus();
 
       const faseLobby = document.getElementById('faseLobby');
       const faseVotacao = document.getElementById('faseVotacao');
