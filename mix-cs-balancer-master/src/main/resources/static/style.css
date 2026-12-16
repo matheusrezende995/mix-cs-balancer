@@ -1,0 +1,303 @@
+body {
+    margin: 0;
+    padding: 30px 15px;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background-image: url('/images/fundo1.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    color: #ffffff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    box-sizing: border-box;
+}
+
+/* Card central com fundo escuro semi-transparente */
+.card {
+    background-color: rgba(23, 29, 37, 0.92); /* Fundo escuro fosco */
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 30px;
+    width: 100%;
+    max-width: 550px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    box-sizing: border-box;
+}
+
+h2, h3 {
+    margin-top: 0;
+    color: #ffffff;
+    text-align: center;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    border: 1px solid #30363d;
+    background-color: #0d1117;
+    color: #ffffff;
+    box-sizing: border-box;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    border: none;
+    background-color: #537e10; /* Verde estilo CS */
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.2s;
+}
+
+button:hover {
+    filter: brightness(1.2);
+}
+
+.btn-reset {
+    background-color: #a43030; /* Vermelho reset */
+}
+
+.btn-votar {
+    background-color: #4b6b94;
+}
+
+.btn-balancear {
+    background-color: #de9b35; /* Laranja balancear */
+}
+
+.btn-draft {
+    background-color: #a34c9f; /* Roxo draft */
+}
+
+.btn-discord {
+    background-color: #5865F2;
+}
+
+.btn-pick {
+    width: auto;
+    padding: 6px 12px;
+    margin: 0;
+    background-color: #319235;
+}
+
+ul {
+    list-style: none;
+    padding: 0;
+}
+
+li {
+    background: #2a475e;
+    margin: 6px 0;
+    padding: 10px 14px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.section {
+    margin-top: 25px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding-top: 15px;
+}
+
+.times-container {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.time-box {
+    width: 48%;
+    background: #2a475e;
+    padding: 12px;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+.ct-title { color: #5c7e10; margin: 0 0 10px 0; text-align: center; }
+.tr-title { color: #de9b35; margin: 0 0 10px 0; text-align: center; }
+
+.turn-highlight {
+    background-color: #216b8e;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #00c0f4;
+    font-weight: bold;
+    margin-bottom: 12px;
+    text-align: center;
+}
+/* Card de votação em formato de grid */
+.cards-voto-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.card-voto-item {
+    background: rgba(13, 17, 23, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 12px;
+    transition: 0.2s;
+}
+
+.card-voto-item.voto-confirmado {
+    border-color: #238636;
+    background: rgba(35, 134, 54, 0.15);
+}
+
+.voto-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.voto-nome {
+    font-weight: bold;
+    font-size: 15px;
+    color: #ffffff;
+}
+
+.badge-pending {
+    font-size: 11px;
+    background: #30363d;
+    color: #8b949e;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+.badge-voted {
+    font-size: 11px;
+    background: #238636;
+    color: #ffffff;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-weight: bold;
+}
+
+/* Botões do Tier */
+.tier-buttons {
+    display: flex;
+    gap: 6px;
+}
+
+.btn-tier {
+    flex: 1;
+    padding: 8px 4px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: bold;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: #21262d;
+    color: #c9d1d9;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-tier small {
+    display: block;
+    font-size: 9px;
+    font-weight: normal;
+    opacity: 0.8;
+}
+
+.btn-tier.t1:hover, .btn-tier.t1.active { background: #8957e5; color: white; border-color: #a371f7; }
+.btn-tier.t2:hover, .btn-tier.t2.active { background: #1f6feb; color: white; border-color: #388bfd; }
+.btn-tier.t3:hover, .btn-tier.t3.active { background: #d29922; color: white; border-color: #e3b341; }
+.btn-tier.t4:hover, .btn-tier.t4.active { background: #da3633; color: white; border-color: #f85149; }
+
+/* Caixa estilizada do Lobby de Entrada */
+.lobby-box {
+    background: rgba(13, 17, 23, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+.lobby-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.lobby-title {
+    font-weight: bold;
+    font-size: 14px;
+    color: #c9d1d9;
+}
+
+.lobby-badge {
+    background: #238636;
+    color: white;
+    font-weight: bold;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+}
+
+.input-group {
+    display: flex;
+    gap: 8px;
+}
+
+.input-group input {
+    margin: 0;
+    flex: 1;
+}
+
+.btn-entrar {
+    width: auto;
+    padding: 0 20px;
+    margin: 0;
+    background-color: #238636;
+}
+
+.btn-reset-small {
+    width: auto;
+    background: transparent;
+    border: none;
+    color: #f85149;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 8px;
+    margin: 0;
+}
+
+.btn-reset-small:hover {
+    text-decoration: underline;
+    background: transparent;
+}
+
+.lobby-confirmados ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.player-tag {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 4px 10px;
+    border-radius: 15px;
+    font-size: 13px;
+    margin: 0;
+}

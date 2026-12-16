@@ -1,0 +1,9 @@
+# Sobe o app com banco H2 embutido (sem dependências):  docker compose up --build
+# Acesse: http://localhost:8080  |  Swagger: http://localhost:8080/swagger-ui.html
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080

@@ -1,0 +1,11 @@
+# Blueprint do Render: New + > Blueprint > escolha o repositório. Tudo no plano grátis.
+services:
+  - type: web
+    name: mix-cs-balancer
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xmx320m -Xss512k -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m"
