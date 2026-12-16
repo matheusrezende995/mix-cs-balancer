@@ -192,6 +192,8 @@
   let ultimaPartida = null;
   let modalInstance = null;
   let stompClient = null;
+  let gerandoPartida = false;
+  let ultimaTentativaTimes = 0;
 
   document.addEventListener("DOMContentLoaded", () => {
     modalInstance = new bootstrap.Modal(document.getElementById('modalAguardandoVotos'));
@@ -305,6 +307,15 @@
       btnModalLiberar.style.display = 'none';
       textoAviso.style.display = 'block';
     }
+
+    if (data.partidaGerada && !ultimaPartida && !gerandoPartida && Date.now() - ultimaTentativaTimes > 10000) {
+      // Os times já foram gerados no servidor: mostra para todos, sem precisar clicar
+      irParaTimes();
+    } else if (!data.partidaGerada && ultimaPartida && !gerandoPartida) {
+      // Lobby foi resetado em outro navegador
+      ultimaPartida = null;
+      carregar();
+    }
   }
 
   async function carregar() {
@@ -354,13 +365,14 @@
         renderizarVotacao();
 
         const jogAtualObj = todosJogadores.find(j => j.nome.toLowerCase() === (selectUsuario.value || '').toLowerCase());
-        if (jogAtualObj && jogAtualObj.votou) {
+        if (jogAtualObj && jogAtualObj.votou && !gerandoPartida) {
           if (modalInstance) modalInstance.show();
         }
       } else {
         faseLobby.style.display = 'none';
         faseVotacao.style.display = 'none';
         faseFormacao.style.display = 'block';
+        if (modalInstance) modalInstance.hide();
       }
     } catch (e) {
       console.error("Erro no carregamento:", e);
@@ -534,14 +546,25 @@
   }
 
   async function fecharModalEGerar() {
-    modalInstance.hide();
-    await balancear();
-    carregar();
+    await irParaTimes();
   }
 
   async function irParaTimes() {
-    await balancear();
-    carregar();
+    if (gerandoPartida) return;
+    gerandoPartida = true;
+    ultimaTentativaTimes = Date.now();
+    try {
+      if (modalInstance) modalInstance.hide();
+      await balancear();
+      await carregar();
+      // O Bootstrap ignora hide() durante a animação de abertura: garante o fechamento
+      if (modalInstance) {
+        modalInstance.hide();
+        setTimeout(() => modalInstance.hide(), 400);
+      }
+    } finally {
+      gerandoPartida = false;
+    }
   }
 
   async function balancear() {

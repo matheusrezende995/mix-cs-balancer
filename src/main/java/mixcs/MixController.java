@@ -117,6 +117,7 @@ public class MixController {
         j.setVotou(true); // Marca permanentemente no banco que ele votou
         jogadorRepository.save(j);
 
+        gerarPartidaSeTodosVotaram();
         notificarAtualizacaoGeral();
         return ResponseEntity.ok("Votos finalizados e travados para " + autor);
     }
@@ -143,6 +144,12 @@ public class MixController {
 
     @GetMapping("/balancear")
     public ResponseEntity<List<Time>> balancearPartida() {
+        // Todos os navegadores recebem exatamente a mesma partida já gerada
+        List<Time> partidaExistente = balanceadorService.getPartidaAtual();
+        if (partidaExistente != null) {
+            return ResponseEntity.ok(partidaExistente);
+        }
+
         List<Jogador> lobby = jogadorRepository.findAll();
         if (lobby.size() < 10) {
             throw new IllegalStateException("É necessário ter 10 jogadores no lobby!");
@@ -151,6 +158,7 @@ public class MixController {
         calcularMedias(lobby);
 
         List<Time> times = balanceadorService.balancearTimes(lobby);
+        balanceadorService.setPartidaAtual(times);
         notificarAtualizacaoGeral();
         return ResponseEntity.ok(times);
     }
@@ -163,6 +171,7 @@ public class MixController {
         votoRepository.deleteAll(votoRepository.findByAlvo(j));
         votoRepository.deleteAll(votoRepository.findByAutor(j));
         jogadorRepository.delete(j);
+        balanceadorService.limparPartida();
         notificarAtualizacaoGeral();
         return ResponseEntity.ok("Jogador " + j.getNome() + " saiu do lobby.");
     }
@@ -200,6 +209,7 @@ public class MixController {
     @PostMapping("/resetar")
     public ResponseEntity<String> resetarLobby() {
         balanceadorService.limparDraft();
+        balanceadorService.limparPartida();
         votoRepository.deleteAll();
         jogadorRepository.deleteAll(); // Limpa também os jogadores e reseta o status 'votou'
 
@@ -228,8 +238,23 @@ public class MixController {
         response.put("faltam", faltam);
         response.put("totalVotaram", votaram.size());
         response.put("totalJogadores", todos.size());
+        response.put("partidaGerada", balanceadorService.getPartidaAtual() != null);
 
         return ResponseEntity.ok(response);
+    }
+
+    // Quando o 10º jogador finaliza os votos, o servidor já gera os times para todo mundo
+    private void gerarPartidaSeTodosVotaram() {
+        try {
+            List<Jogador> lobby = jogadorRepository.findAll();
+            boolean todosVotaram = lobby.size() == 10 && lobby.stream().allMatch(Jogador::isVotou);
+            if (todosVotaram && balanceadorService.getPartidaAtual() == null) {
+                calcularMedias(lobby);
+                balanceadorService.setPartidaAtual(balanceadorService.balancearTimes(lobby));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private void calcularMedias(List<Jogador> lobby) {

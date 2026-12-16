@@ -52,7 +52,8 @@ class MixFluxoCompletoTest {
                 .andExpect(status().isBadRequest());
 
         mvc.perform(get("/api/votos-concluidos-count")).andExpect(content().string("10"));
-        mvc.perform(get("/api/status-votacao")).andExpect(jsonPath("$.totalVotaram").value(10));
+        mvc.perform(get("/api/status-votacao")).andExpect(jsonPath("$.totalVotaram").value(10))
+                .andExpect(jsonPath("$.partidaGerada").value(true));
 
         mvc.perform(get("/api/balancear"))
                 .andExpect(status().isOk())

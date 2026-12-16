@@ -10,6 +10,7 @@ import java.util.List;
 public class BalanceadorService {
 
     private DraftState draftAtual;
+    private List<Time> partidaAtual;
 
     public List<Time> balancearTimes(List<Jogador> jogadores) {
         if (jogadores.size() != 10) {
@@ -141,6 +142,18 @@ public class BalanceadorService {
 
     public DraftState getDraftAtual() {
         return draftAtual;
+    }
+
+    public synchronized List<Time> getPartidaAtual() {
+        return partidaAtual;
+    }
+
+    public synchronized void setPartidaAtual(List<Time> partida) {
+        this.partidaAtual = partida;
+    }
+
+    public synchronized void limparPartida() {
+        this.partidaAtual = null;
     }
 
     public void limparDraft() {
