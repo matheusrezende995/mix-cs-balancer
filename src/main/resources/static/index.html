@@ -144,7 +144,7 @@
 </div>
 
 <!-- POP-UP (MODAL) DE AGUARDO DE VOTAÇÃO -->
-<div class="modal fade fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" id="modalAguardandoVotos" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true" style="display: none;">
+<div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4" id="modalAguardandoVotos" style="display: none;">
   <div class="bg-zinc-900 border border-zinc-800 rounded-xl max-w-md w-full p-6 shadow-2xl text-zinc-100">
     <div class="border-b border-zinc-800 pb-3 mb-4">
       <h5 class="text-amber-400 font-bold flex items-center gap-2">
@@ -174,13 +174,12 @@
     </div>
 
     <div class="border-t border-zinc-800 pt-4 text-center">
-      <button id="btnLiberarGeracaoModal" class="w-full bg-emerald-600 hover:bg-emerald-500 text-zinc-950 font-bold py-2.5 rounded transition-all uppercase text-sm shadow-lg" style="display: none;" onclick="fecharModalEGerar()">
-        <i class="bi bi-rocket-takeoff-fill"></i> Todos votaram! Gerar Equipes
-      </button>
-      <p class="text-zinc-500 text-xs" id="textoAvisoAguarde">Esta tela fechará automaticamente.</p>
+      <p class="text-zinc-500 text-xs" id="textoAvisoAguarde">Esta tela fecha sozinha quando todos terminarem.</p>
     </div>
   </div>
 </div>
+
+<div id="versaoApp" class="text-center text-zinc-700 text-xs py-4">versão 2026-12-16 · c</div>
 
 <!-- Scripts do Bootstrap Bundle -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -196,7 +195,11 @@
   let ultimaTentativaTimes = 0;
 
   document.addEventListener("DOMContentLoaded", () => {
-    modalInstance = new bootstrap.Modal(document.getElementById('modalAguardandoVotos'));
+    const modalEl = document.getElementById('modalAguardandoVotos');
+    modalInstance = {
+      show() { modalEl.style.display = 'flex'; },
+      hide() { modalEl.style.display = 'none'; }
+    };
 
     verificarSessaoSalva();
     conectarWebSocket();
@@ -289,7 +292,6 @@
     listaFaltamEl.innerHTML = data.faltam.length > 0 ? data.faltam.map(n => `<li class="truncate"><i class="bi bi-dash text-rose-400"></i> ${n}</li>`).join('') : '<li class="text-emerald-400 font-bold">Todos!</li>';
 
     const btnGerarTela = document.getElementById('btnConfirmarEGerar');
-    const btnModalLiberar = document.getElementById('btnLiberarGeracaoModal');
     const textoAviso = document.getElementById('textoAvisoAguarde');
 
     if (count >= 10) {
@@ -297,21 +299,19 @@
       btnGerarTela.className = "w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold py-3 rounded uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(16,185,129,0.5)] cursor-pointer";
       btnGerarTela.innerHTML = '<i class="bi bi-rocket-takeoff-fill"></i> Gerar Equipes Agora';
 
-      btnModalLiberar.style.display = 'block';
-      textoAviso.style.display = 'none';
+      textoAviso.innerText = 'Todos votaram! Gerando as equipes...';
     } else {
       btnGerarTela.disabled = true;
       btnGerarTela.className = "w-full bg-zinc-800 text-zinc-500 font-bold py-3 rounded uppercase tracking-wider cursor-not-allowed";
       btnGerarTela.innerHTML = `<i class="bi bi-lock-fill"></i> Aguardando todos (${count}/10)...`;
 
-      btnModalLiberar.style.display = 'none';
-      textoAviso.style.display = 'block';
+      textoAviso.innerText = 'Esta tela fecha sozinha quando todos terminarem.';
     }
 
-    if (data.partidaGerada && !ultimaPartida && !gerandoPartida && Date.now() - ultimaTentativaTimes > 10000) {
+    if ((data.partidaGerada || count >= 10) && !ultimaPartida && !gerandoPartida && Date.now() - ultimaTentativaTimes > 10000) {
       // Os times já foram gerados no servidor: mostra para todos, sem precisar clicar
       irParaTimes();
-    } else if (!data.partidaGerada && ultimaPartida && !gerandoPartida) {
+    } else if (data.partidaGerada === false && ultimaPartida && !gerandoPartida) {
       // Lobby foi resetado em outro navegador
       ultimaPartida = null;
       carregar();
@@ -372,7 +372,7 @@
         faseLobby.style.display = 'none';
         faseVotacao.style.display = 'none';
         faseFormacao.style.display = 'block';
-        if (modalInstance) modalInstance.hide();
+        fecharModalDeVez();
       }
     } catch (e) {
       console.error("Erro no carregamento:", e);
@@ -545,6 +545,10 @@
     modalInstance.show();
   }
 
+  function fecharModalDeVez() {
+    if (modalInstance) modalInstance.hide();
+  }
+
   async function fecharModalEGerar() {
     await irParaTimes();
   }
@@ -558,10 +562,7 @@
       await balancear();
       await carregar();
       // O Bootstrap ignora hide() durante a animação de abertura: garante o fechamento
-      if (modalInstance) {
-        modalInstance.hide();
-        setTimeout(() => modalInstance.hide(), 400);
-      }
+      fecharModalDeVez();
     } finally {
       gerandoPartida = false;
     }
